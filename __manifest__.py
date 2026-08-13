@@ -16,6 +16,9 @@
         "purchase",
         "account",
         "mail",
+        # stock_account define _get_gross_unit_price; este módulo lo
+        # sobreescribe para la diferencia de precio de facturas de compra.
+        "purchase_stock",
     ],
     "data": [
         "views/purchase_order_views.xml",

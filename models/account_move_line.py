@@ -33,6 +33,33 @@ class AccountMoveLine(models.Model):
         return price
 
     # -------------------------------------------------------------------------
+    # Valuation (price difference on vendor bills)
+    # -------------------------------------------------------------------------
+
+    def _get_gross_unit_price(self):
+        """Apply the three sequential discounts in the price-difference machinery.
+
+        The standard method (``stock_account``) only applies the native
+        ``discount`` when no tax is price-included, ignoring ``discount2`` and
+        ``discount3``. On vendor bill validation that made Odoo compute a
+        false (huge) price difference against the receipt value, creating
+        wrong stock valuation layers and overwriting the product cost.
+        """
+        self.ensure_one()
+        if float_is_zero(self.quantity, precision_rounding=self.product_uom_id.rounding):
+            return self.price_unit
+        if self.discount != 100:
+            if not any(t.price_include for t in self.tax_ids) and (
+                self.discount or self.discount2 or self.discount3
+            ):
+                price_unit = self._get_multi_discounted_price_unit()
+            else:
+                price_unit = self.price_subtotal / self.quantity
+        else:
+            price_unit = 0
+        return -price_unit if self.move_id.move_type == "in_refund" else price_unit
+
+    # -------------------------------------------------------------------------
     # Compute overrides
     # -------------------------------------------------------------------------
 
